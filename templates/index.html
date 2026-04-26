@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Talent Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050511;
+            --surface-color: rgba(20, 21, 38, 0.6);
+            --primary-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --success-color: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --danger-color: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #94a3b8;
+            --border-light: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .panel {
+            flex: 1;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .left-panel {
+            border-right: 1px solid var(--border-light);
+        }
+
+        .right-panel {
+            background: linear-gradient(to left, rgba(0,0,0,0.2), transparent);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 0 0.5rem 0;
+            color: var(--text-main);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            margin-top: -1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .glass-card {
+            background: var(--surface-color);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-light);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        textarea, input[type="file"], select {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus, select:focus {
+            outline: none;
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        select option {
+            background: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        button {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Match Results Animation */
+        #match-results, #questionnaire-panel, #final-results {
+            animation: slideUpFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .score-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: conic-gradient(var(--success-color) 0%, rgba(255,255,255,0.05) 0%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            transition: background 1s ease-out;
+        }
+
+        .score-circle::before {
+            content: '';
+            position: absolute;
+            inset: 8px;
+            background: var(--bg-color);
+            border-radius: 50%;
+            z-index: 0;
+        }
+
+        .score-circle span {
+            position: relative;
+            z-index: 1;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .skill-tag {
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .skill-tag:hover {
+            transform: translateY(-2px);
+        }
+
+        .skill-match {
+            background: var(--success-bg);
+            color: var(--success-color);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .skill-miss {
+            background: var(--danger-bg);
+            color: var(--danger-color);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .skills-section {
+            margin-top: 1.5rem;
+        }
+
+        .skills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        .spinner {
+            display: none;
+            width: 22px;
+            height: 22px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Final Results styling */
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px dashed var(--border-light);
+            font-size: 1.1rem;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .status-success { background: var(--success-color); color: #000; }
+        .status-danger { background: var(--danger-color); color: #fff; }
+
+        .email-invite {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.2));
+            border: 1px solid var(--success-color);
+            border-radius: 12px;
+            text-align: center;
+            color: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* Custom File Input */
+        input[type="file"]::file-selector-button {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            margin-right: 1rem;
+            transition: background 0.3s;
+        }
+        input[type="file"]::file-selector-button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Left Panel: Recruiter Dashboard -->
+    <div class="panel left-panel">
+        <h1>
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="url(#gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#6366f1" />
+                        <stop offset="100%" stop-color="#a855f7" />
+                    </linearGradient>
+                </defs>
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            AI Talent Agent
+        </h1>
+        <p class="subtitle">Scout & Match Candidates Instantly</p>
+
+        <div class="glass-card">
+            <h2>1. Upload Details</h2>
+            <form id="upload-form" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label>Job skills required</label>
+                    <textarea id="jd-text" placeholder="e.g. Python, Machine Learning, React, Cloud Architecture..." required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Candidate Resume (PDF)</label>
+                    <input type="file" id="resume-file" accept="application/pdf" required>
+                </div>
+                <button type="submit" id="analyze-btn">
+                    <span>Analyze Candidate</span>
+                    <div class="spinner" id="analyze-spinner"></div>
+                </button>
+            </form>
+        </div>
+
+        <div class="glass-card" id="match-results" style="display: none; margin-top: 2rem;">
+            <h2>Analysis Results</h2>
+            <div class="score-container">
+                <div class="score-circle" id="score-circle">
+                    <span id="score-text">0%</span>
+                </div>
+                <div>
+                    <h3 style="margin: 0 0 0.5rem 0; color: var(--text-muted);">Status</h3>
+                    <div id="status-text" class="status-badge">Pending</div>
+                </div>
+            </div>
+            
+            <div class="skills-section">
+                <h4 style="margin: 0; color: var(--success-color); display: flex; align-items: center; gap: 0.5rem;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    Matched Skills
+                </h4>
+                <div id="matched-skills" class="skills-row"></div>
+            </div>
+
+            <div class="skills-section">
+                <h4 style="margin: 0; color: var(--danger-color); display: flex; align-items: center; gap: 0.5rem;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    Missing Skills
+                </h4>
+                <div id="missing-skills" class="skills-row"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Candidate Engagement -->
+    <div class="panel right-panel" id="questionnaire-panel" style="display: none;">
+        <h2>2. Live Candidate Tracking <span style="font-size: 0.6em; font-style: italic; color: var(--text-muted); font-weight: normal;">(Recruiter Dashboard)</span></h2>
+        <p class="subtitle">Real-time status updates from the candidate portal.</p>
+        
+        <div class="glass-card" id="waiting-state">
+            <div style="font-size: 3.5rem; margin-bottom: 1rem; text-align: center;">✉️</div>
+            <h2 style="text-align: center; margin-bottom: 1rem;">Email Sent Successfully</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 1.1rem; line-height: 1.6;">An automated email containing the questionnaire link has been dispatched to the candidate's inbox.</p>
+            
+            <div style="display: flex; justify-content: center; align-items: center; margin-top: 2rem; gap: 1rem; color: var(--text-muted);">
+                <div class="spinner" style="display: block; width: 24px; height: 24px; border-color: rgba(255,255,255,0.1); border-top-color: var(--success-color);"></div>
+                <span>Waiting for candidate response...</span>
+            </div>
+        </div>
+        
+        <div class="glass-card" id="final-results" style="display: none;">
+            <div style="font-size: 3.5rem; margin-bottom: 1rem; text-align: center;">✅</div>
+            <h2 style="text-align: center; margin-bottom: 1rem;">Candidate Responded!</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem;">The candidate has successfully completed the questionnaire.</p>
+            
+            <div class="result-row">
+                <span style="color: var(--text-muted);">Interest Score</span>
+                <strong id="display-interest" style="color: var(--text-main); font-size: 1.5rem;">0%</strong>
+            </div>
+            
+            <div class="result-row">
+                <span style="color: var(--text-muted);">Total Match Score</span>
+                <strong id="display-final" style="color: #a855f7; font-size: 1.8rem;">0%</strong>
+            </div>
+            
+            <div class="result-row" style="border: none; padding-bottom: 0;">
+                <span style="color: var(--text-muted);">Final Decision</span>
+                <span id="display-decision" class="status-badge" style="font-size: 1rem;">Pending</span>
+            </div>
+            
+            <div id="interview-invite" class="email-invite" style="display: none; margin-top: 1.5rem;">
+                <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">✉️</div>
+                <strong>Interview Invitation Sent</strong><br>
+                <span style="font-size: 0.95rem; color: rgba(255,255,255,0.8); display: block; margin-top: 0.5rem;">"You are selected. Please schedule your interview."</span>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Right Panel: Rejection -->
+    <div class="panel right-panel" id="rejection-panel" style="display: none; flex-direction: column;">
+        <h2>2. Live Candidate Tracking <span style="font-size: 0.6em; font-style: italic; color: var(--text-muted); font-weight: normal;">(Recruiter Dashboard)</span></h2>
+        <p class="subtitle">Real-time status updates from the candidate portal.</p>
+        
+        <div class="glass-card" style="width: 100%;">
+            <div style="font-size: 3.5rem; margin-bottom: 1rem; text-align: center;">📨</div>
+            <h2 style="text-align: center; margin-bottom: 1rem;">Automated Rejection Sent</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem;">The candidate's profile did not meet the minimum requirement. An automated email has been respectfully dispatched to inform them.</p>
+            
+            <div class="result-row">
+                <span style="color: var(--text-muted);">Total Match Score</span>
+                <strong id="display-reject-score" style="color: #a855f7; font-size: 1.8rem;">0%</strong>
+            </div>
+            
+            <div class="result-row" style="border: none; padding-bottom: 0;">
+                <span style="color: var(--text-muted);">Final Decision</span>
+                <span class="status-badge status-danger" style="font-size: 1rem;">Rejected</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pollInterval = null;
+        
+        const uploadForm = document.getElementById('upload-form');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const analyzeSpinner = document.getElementById('analyze-spinner');
+        const matchResults = document.getElementById('match-results');
+        
+        let currentMatchScore = 0;
+        let currentCandidateEmail = "Not Found";
+        
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const jdText = document.getElementById('jd-text').value;
+            const resumeFile = document.getElementById('resume-file').files[0];
+            if (!resumeFile) return;
+
+            const formData = new FormData();
+            formData.append('jd', jdText);
+            formData.append('resume', resumeFile);
+
+            analyzeBtn.disabled = true;
+            analyzeSpinner.style.display = 'block';
+            analyzeBtn.querySelector('span').style.opacity = '0.5';
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const score = data.match_result.score;
+                    const status = data.match_result.status;
+                    const matched = data.match_result.matched_skills;
+                    const missing = data.match_result.missing_skills;
+                    currentCandidateEmail = data.candidate_email;
+                    
+                    // Animate score counter
+                    animateValue("score-text", 0, score, 1000);
+                    
+                    // Animate circle gradient
+                    setTimeout(() => {
+                        let color = score >= 70 ? 'var(--success-color)' : 'var(--danger-color)';
+                        document.getElementById('score-circle').style.background = `conic-gradient(${color} ${score}%, rgba(255,255,255,0.05) 0%)`;
+                    }, 100);
+                    
+                    const statusBadge = document.getElementById('status-text');
+                    statusBadge.textContent = status;
+                    statusBadge.className = `status-badge ${score >= 70 ? 'status-success' : 'status-danger'}`;
+                    
+                    const matchedDiv = document.getElementById('matched-skills');
+                    matchedDiv.innerHTML = '';
+                    if (matched && matched.length > 0) {
+                        matched.forEach(skill => {
+                            matchedDiv.innerHTML += `<span class="skill-tag skill-match">${skill}</span>`;
+                        });
+                    } else {
+                        matchedDiv.innerHTML = '<span style="color: var(--text-muted);">None</span>';
+                    }
+                    
+                    const missingDiv = document.getElementById('missing-skills');
+                    missingDiv.innerHTML = '';
+                    if (missing && missing.length > 0) {
+                        missing.forEach(skill => {
+                            missingDiv.innerHTML += `<span class="skill-tag skill-miss">${skill}</span>`;
+                        });
+                    } else {
+                        missingDiv.innerHTML = '<span style="color: var(--text-muted);">None</span>';
+                    }
+                    
+                    currentMatchScore = score;
+                    if (score >= 70) {
+                        document.getElementById('questionnaire-panel').style.display = 'flex';
+                        document.getElementById('waiting-state').style.display = 'block';
+                        document.getElementById('final-results').style.display = 'none';
+                        document.getElementById('rejection-panel').style.display = 'none';
+                        
+                        if (pollInterval) clearInterval(pollInterval);
+                        pollInterval = setInterval(async () => {
+                            try {
+                                const res = await fetch(`/api/candidate_status/${currentCandidateEmail}`);
+                                const statusData = await res.json();
+                                if (statusData.status === 'completed') {
+                                    clearInterval(pollInterval);
+                                    
+                                    document.getElementById('waiting-state').style.display = 'none';
+                                    document.getElementById('final-results').style.display = 'block';
+                                    
+                                    const data = statusData.data;
+                                    
+                                    animateValue("display-interest", 0, data.interest_score, 800);
+                                    animateValue("display-final", 0, data.final_score, 1000);
+                                    
+                                    const decisionBadge = document.getElementById('display-decision');
+                                    decisionBadge.textContent = data.final_status;
+                                    
+                                    if (data.final_status === 'Rejected' || data.final_status === 'Not Interested') {
+                                        decisionBadge.className = 'status-badge status-danger';
+                                    } else {
+                                        decisionBadge.className = 'status-badge status-success';
+                                    }
+                                    
+                                    if (data.send_interview_email) {
+                                        document.getElementById('interview-invite').style.display = 'block';
+                                    } else {
+                                        document.getElementById('interview-invite').style.display = 'none';
+                                    }
+                                }
+                            } catch (e) {
+                                console.error('Polling error:', e);
+                            }
+                        }, 2000);
+                        
+                    } else {
+                        document.getElementById('questionnaire-panel').style.display = 'none';
+                        document.getElementById('waiting-state').style.display = 'none';
+                        document.getElementById('rejection-panel').style.display = 'flex';
+                        
+                        animateValue("display-reject-score", 0, score, 1000);
+                    }
+                    
+                    matchResults.style.display = 'block';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error(error);
+                alert('An error occurred. Check the console.');
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeSpinner.style.display = 'none';
+                analyzeBtn.querySelector('span').style.opacity = '1';
+            }
+        });
+
+        // Utility for animating numbers
+        function animateValue(id, start, end, duration) {
+            start = Math.round(start);
+            end = Math.round(end);
+            let obj = document.getElementById(id);
+            if (start === end) {
+                obj.innerHTML = end + "%";
+                return;
+            }
+            let range = end - start;
+            let current = start;
+            let increment = end > start ? 1 : -1;
+            let stepTime = Math.abs(Math.floor(duration / range));
+            let timer = setInterval(function() {
+                current += increment;
+                obj.innerHTML = current + "%";
+                if (current === end) {
+                    clearInterval(timer);
+                }
+            }, stepTime);
+        }
+    </script>
+</body>
+</html>
